@@ -48,7 +48,10 @@ class VisitRepository {
     final rows = await db.query(
       'visits',
       where: 'visited_at >= ? AND visited_at < ?',
-      whereArgs: [startOfDay.toIso8601String(), startOfTomorrow.toIso8601String()],
+      whereArgs: [
+        startOfDay.toIso8601String(),
+        startOfTomorrow.toIso8601String(),
+      ],
       orderBy: 'visited_at DESC',
     );
 
@@ -76,31 +79,24 @@ class VisitRepository {
     final db = await database.database;
     final values = <String, Object?>{
       'sync_status': status.name,
-      'synced_at': status == SyncStatus.synced
-          ? (syncedAt ?? DateTime.now()).toIso8601String()
-          : null,
+      'synced_at':
+          status == SyncStatus.synced
+              ? (syncedAt ?? DateTime.now()).toIso8601String()
+              : null,
     };
 
     if (attemptCount != null) {
       values['attempt_count'] = attemptCount;
     }
 
-    await db.update(
-      'visits',
-      values,
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    await db.update('visits', values, where: 'id = ?', whereArgs: [id]);
   }
 
   Future<void> resetSyncingVisitsToPending() async {
     final db = await database.database;
     await db.update(
       'visits',
-      {
-        'sync_status': SyncStatus.pending.name,
-        'synced_at': null,
-      },
+      {'sync_status': SyncStatus.pending.name, 'synced_at': null},
       where: 'sync_status = ?',
       whereArgs: [SyncStatus.syncing.name],
     );
@@ -108,10 +104,6 @@ class VisitRepository {
 
   Future<void> deleteVisit(String id) async {
     final db = await database.database;
-    await db.delete(
-      'visits',
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    await db.delete('visits', where: 'id = ?', whereArgs: [id]);
   }
 }

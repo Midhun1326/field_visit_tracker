@@ -1,18 +1,8 @@
 import 'dart:math';
 
-enum VisitOutcome {
-  successful,
-  interested,
-  notInterested,
-  closed,
-}
+enum VisitOutcome { successful, interested, notInterested, closed }
 
-enum SyncStatus {
-  pending,
-  syncing,
-  synced,
-  failed,
-}
+enum SyncStatus { pending, syncing, synced, failed }
 
 String generateVisitId() {
   final random = Random.secure();
@@ -106,9 +96,10 @@ class Visit {
       note: map['note'] as String?,
       syncStatus: SyncStatus.values.byName(map['sync_status'] as String),
       attemptCount: map['attempt_count'] as int,
-      syncedAt: map['synced_at'] == null
-          ? null
-          : DateTime.parse(map['synced_at'] as String),
+      syncedAt:
+          map['synced_at'] == null
+              ? null
+              : DateTime.parse(map['synced_at'] as String),
     );
   }
 }
