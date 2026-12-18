@@ -2,6 +2,14 @@
 
 An offline-first Flutter application for recording and tracking field visits. Visits are saved locally in SQLite before synchronization is attempted, ensuring that recorded data remains available even when network connectivity is unavailable.
 
+## Demo Video
+
+[▶ Watch Application Demo](https://drive.google.com/file/d/1zuaoEHLEjLTBuyMOLQLFoTleHZinzDf8/view?usp=sharing)
+
+The demonstration showcases offline visit creation, local SQLite
+persistence, automatic connectivity detection, and synchronization
+when network connectivity is restored.
+
 ## Implemented Features
 
 - Today's visits dashboard with date and pull-to-refresh
