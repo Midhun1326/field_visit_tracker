@@ -1,20 +1,20 @@
 # Field Visit Tracker
 
-An offline-first Flutter application for recording and tracking field visits.
-Visits are saved in SQLite before synchronization is attempted, so a failed or
-simulated offline synchronization does not lose locally recorded data.
+An offline-first Flutter application for recording and tracking field visits. Visits are saved locally in SQLite before synchronization is attempted, ensuring that recorded data remains available even when network connectivity is unavailable.
 
 ## Implemented Features
 
 - Today's visits dashboard with date and pull-to-refresh
-- Simulated online/offline connectivity control
+- Automatic device connectivity monitoring
+- Real-time online and offline status indicator
 - Total, synced, pending, syncing, and failed visit counts
 - Separate visit logging form with validation
-- Optional visit notes and existing visit outcome values
-- SQLite persistence as the source of truth
+- Visit outcomes and optional notes
+- SQLite persistence as the single source of truth
 - Automatic synchronization after local save
+- Automatic retry when network connectivity is restored
 - Manual retry for failed visits
-- Startup retry and stale `syncing` record recovery
+- Startup retry and stale synchronization recovery
 - Duplicate-submission and concurrent-sync prevention
 - Loading, empty, populated, and error states
 
@@ -22,139 +22,163 @@ simulated offline synchronization does not lose locally recorded data.
 
 - Flutter and Dart
 - Material 3
-- Flutter BLoC/Cubit
-- SQLite through `sqflite`
-- `connectivity_plus` for device network availability events
-- Flutter test and widget test
+- Flutter BLoC / Cubit
+- SQLite (`sqflite`)
+- `connectivity_plus`
+- Flutter unit and widget testing
 
-## Architecture
+## Getting Started
 
-The application uses presentation, state, repository, database, and
-synchronization layers:
-
-- `lib/screens/` contains dashboard, form, and reusable UI widgets.
-- `lib/features/visits/cubit/` owns dashboard and submission state.
-- `lib/data/models/` defines visit and synchronization models.
-- `lib/data/database/` owns the SQLite database connection.
-- `lib/data/repositories/` provides the SQLite repository API.
-- `lib/data/services/` provides synchronization abstractions and coordination.
-- `lib/app.dart` owns Material 3 configuration and dependency injection.
-- `lib/main.dart` creates the production dependency graph once.
-
-The Cubit does not access SQLite or the sync service directly. It uses the
-repository and coordinator so presentation widgets remain independent of
-persistence and synchronization implementation details.
-
-## Offline-first Workflow
-
-1. The user validates and submits a visit.
-2. The Cubit saves the visit locally through `VisitRepository`.
-3. SQLite is updated immediately and the form closes after successful local save.
-4. The `SyncCoordinator` starts synchronization asynchronously.
-5. The coordinator marks the visit `syncing`, calls the sync service, then marks
-   it `synced` or `failed`.
-6. Sync state changes trigger the Cubit to refresh today's visits.
-7. In Auto mode, connectivity events and application resume rechecks update the
-   effective status. An offline-to-online transition retries pending and failed
-   visits through the existing coordinator.
-
-Synchronization transitions are:
-
-```text
-pending -> syncing -> synced
-pending -> syncing -> failed
-failed -> syncing -> synced
-failed -> syncing -> failed
-syncing (left stale after termination) -> pending -> syncing -> result
-```
-
-## Fake Synchronization Service
-
-This project uses `FakeSyncService` as a deterministic demonstration service.
-It is not a production backend. The Cubit sets `isOffline` on the same fake
-service instance from effective connectivity status, while manual Online and
-Offline choices act as clearly labelled testing overrides.
-
-When online, synchronization succeeds after the configured delay. When offline,
-it raises `NetworkException`, leaving the visit locally persisted with `failed`
-status and an incremented attempt count.
-
-## Retry and Concurrency Handling
-
-- `SyncCoordinator` tracks active visit IDs and ignores duplicate sync calls.
-- Each synchronization attempt increments `attempt_count` exactly once.
-- Manual retry is available only for failed visits.
-- Startup recovery resets stale `syncing` records to `pending`.
-- Startup then retries pending and failed records only when effective
-  connectivity is online.
-- Reconnection retries pending and failed records once per effective offline-to-online transition.
-- Duplicate connectivity events are ignored unless effective status changes.
-- Cubit submission uses an in-process guard to prevent duplicate form submissions.
-- SQLite remains the source of truth for persisted status and counts.
-
-## Setup
-
-Requirements:
+### Prerequisites
 
 - Flutter SDK compatible with Dart `^3.7.2`
-- Android SDK, or another configured Flutter target
+- Android emulator, iOS simulator, or a configured mobile device
 
-Install dependencies:
+### Run the Application
 
-```powershell
-flutter pub get
+Clone the repository:
+
+```bash
+git clone https://github.com/Midhun1326/field_visit_tracker.git
+cd field_visit_tracker
 ```
 
 Run the application:
 
-```powershell
+```bash
 flutter run
 ```
 
-## Testing
+Flutter resolves the required dependencies automatically. If needed, dependencies can also be installed separately using `flutter pub get`.
 
-Format source files:
+## Architecture
 
-```powershell
-dart format lib test
+The application separates presentation, state management, persistence, connectivity monitoring, and synchronization responsibilities.
+
+```text
+lib/
+├── screens/
+├── features/
+│   └── visits/
+│       └── cubit/
+├── data/
+│   ├── models/
+│   ├── database/
+│   ├── repositories/
+│   └── services/
+├── app.dart
+└── main.dart
 ```
 
-Run analysis:
+- **Presentation:** Displays visit information, connectivity status, and form validation.
+- **Cubit:** Manages application state, visit submission, connectivity changes, and synchronization coordination.
+- **Repository:** Provides access to locally persisted visit records.
+- **Database:** Manages SQLite storage.
+- **Services:** Handle connectivity monitoring and simulated synchronization.
+- **SyncCoordinator:** Manages synchronization transitions, retries, and concurrent operation protection.
 
-```powershell
+SQLite remains the single source of truth. Dependencies are injected to keep components maintainable and testable.
+
+## Offline-first Workflow
+
+1. The user enters visit details and submits the form.
+2. The Cubit validates the input and saves the visit through the repository.
+3. The visit is persisted in SQLite before synchronization begins.
+4. The form closes after successful local persistence.
+5. The synchronization coordinator attempts synchronization asynchronously.
+6. Synchronization status changes are reflected in the dashboard.
+7. When network connectivity is restored, pending and failed visits are automatically retried.
+
+Connectivity is monitored through device network events and rechecked when the application resumes.
+
+### Synchronization States
+
+```text
+pending → syncing → synced
+pending → syncing → failed
+failed  → syncing → synced
+failed  → syncing → failed
+```
+
+Stale syncing records left after application termination are recovered during startup.
+
+## Simulated Synchronization
+
+The application uses `FakeSyncService` to demonstrate synchronization without requiring a production backend.
+
+- When online, synchronization succeeds after a configured delay.
+- When offline, synchronization raises a deterministic `NetworkException`.
+- Failed visits remain safely persisted in SQLite.
+- Restored connectivity triggers automatic retry.
+- Failed visits can also be retried manually.
+
+Device connectivity controls the simulated service. No visit data is transmitted to a real server.
+
+## Retry and Concurrency Handling
+
+- Active visit IDs prevent concurrent synchronization of the same record.
+- Synchronization attempts update the persisted attempt count.
+- Failed visits support manual retry.
+- Startup recovery handles stale syncing records.
+- Pending and failed visits are retried when connectivity is restored.
+- Duplicate connectivity events are ignored unless the effective status changes.
+- Duplicate form submissions are prevented.
+- Synchronization does not block successful local visit creation.
+
+## Testing
+
+The project includes tests covering visit submission, validation, offline persistence, synchronization, retry behavior, and concurrency handling.
+
+Run static analysis:
+
+```bash
 flutter analyze
 ```
 
-Run tests:
+Run the test suite:
 
-```powershell
+```bash
 flutter test
 ```
 
-Build the Android debug APK:
+Build an Android debug APK:
 
-```powershell
+```bash
 flutter build apk --debug
 ```
 
-## Demonstration Steps
+## Demonstration
 
-1. Launch with no saved visits to verify the empty dashboard.
-2. Log a valid visit while online. It should save locally and become synced.
-3. Submit empty or incomplete data to verify validation.
-4. Leave the connectivity control on `Auto`, or use the clearly labelled
-   `Offline` testing override.
-5. Log multiple visits offline. Each should remain locally saved and become failed.
-6. Retry a failed visit while still offline to verify it remains failed.
-7. Switch to `Online` and retry a failed visit to verify it becomes synced.
-8. Restart the application while records are pending or failed to verify startup retry behavior.
+1. Launch the application and view today's visits dashboard.
+2. Create a visit while connected to a network and observe its synchronization status.
+3. Submit incomplete visit details to verify form validation.
+4. Disable Wi-Fi and mobile data to simulate offline usage.
+5. Create one or more visits and verify that they remain locally available.
+6. Close and reopen the application to verify data persistence.
+7. Restore network connectivity and observe automatic synchronization.
+8. Verify that synchronization completes without creating duplicate records.
 
 ## Assumptions and Limitations
 
-- Device connectivity reflects network availability, not guaranteed internet reachability.
-- Manual Online and Offline choices are simulation overrides for testing.
-- Synchronization has no production API, authentication, or server-side queue.
-- There is no background sync process outside application startup and manual retry.
-- The app persists all visits locally in one SQLite database.
-- The dashboard filters visits by local calendar day.
-- Restart validation requires sufficient platform SQLite support on the selected target.
+- Network availability does not guarantee actual internet reachability.
+- Synchronization is simulated rather than connected to a production API.
+- No authentication or server-side persistence is implemented.
+- Automatic synchronization operates while the application is running, during startup, and when connectivity is restored.
+- Synchronization while the application is terminated is not supported.
+- The dashboard displays visits based on the device's local calendar day.
+
+## What I Would Do Next
+
+Given more time, I would replace the simulated synchronization service with a real backend supporting idempotent requests and server-side deduplication. This would improve synchronization reliability across interrupted connections and repeated requests while preserving the existing offline-first architecture.
+
+## Development Approach
+
+The application was developed using OpenAI Codex through an incremental implementation approach:
+
+1. Local database and repository
+2. Synchronization and retry mechanism
+3. Cubit state management
+4. UI and application integration
+5. Automatic connectivity monitoring
+
+The implementation was reviewed and refined through automated testing and manual application verification.

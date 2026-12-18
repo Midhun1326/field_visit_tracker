@@ -133,82 +133,65 @@ class _ConnectivityControl extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<VisitsCubit, VisitsState>(
-      builder: (context, state) {
-        final color =
-            state.isOnline ? const Color(0xFF238A57) : const Color(0xFFC83C42);
-        final modeLabel = switch (state.connectivityMode) {
-          ConnectivityMode.auto => 'Auto',
-          ConnectivityMode.online => 'Online override',
-          ConnectivityMode.offline => 'Offline override',
-        };
+    return BlocSelector<VisitsCubit, VisitsState, bool>(
+      selector: (state) => state.isOnline,
+      builder: (context, isOnline) {
+        final color = isOnline
+            ? const Color(0xFF238A57)
+            : const Color(0xFFC83C42);
 
         return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 12,
+          ),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: const Color(0xFFE3E8F0)),
+            border: Border.all(
+              color: const Color(0xFFE3E8F0),
+            ),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
             children: [
-              Row(
-                children: [
-                  Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(
-                      color: color,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Device availability: ${state.isOnline ? 'Online' : 'Offline'}',
+              Icon(
+                isOnline ? Icons.wifi : Icons.wifi_off,
+                color: color,
+                size: 24,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isOnline ? 'Online' : 'Offline',
                       style: TextStyle(
                         color: color,
+                        fontSize: 14,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                  ),
-                  Text(
-                    modeLabel,
-                    style: const TextStyle(
-                      color: Color(0xFF68758A),
-                      fontWeight: FontWeight.w600,
+                    const SizedBox(height: 4),
+                    Text(
+                      isOnline
+                          ? 'Automatic synchronization enabled'
+                          : 'Visits will be saved locally',
+                      style: const TextStyle(
+                        color: Color(0xFF68758A),
+                        fontSize: 12,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-              const SizedBox(height: 8),
-              SegmentedButton<ConnectivityMode>(
-                segments: const [
-                  ButtonSegment(
-                    value: ConnectivityMode.auto,
-                    label: Text('Auto'),
-                  ),
-                  ButtonSegment(
-                    value: ConnectivityMode.online,
-                    label: Text('Online'),
-                  ),
-                  ButtonSegment(
-                    value: ConnectivityMode.offline,
-                    label: Text('Offline'),
-                  ),
-                ],
-                selected: {state.connectivityMode},
-                onSelectionChanged: (selection) {
-                  context.read<VisitsCubit>().setConnectivityMode(
-                    selection.first,
-                  );
-                },
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Online and Offline are testing overrides.',
-                style: TextStyle(color: Color(0xFF68758A), fontSize: 12),
+              Container(
+                width: 9,
+                height: 9,
+                decoration: BoxDecoration(
+                  color: color,
+                  shape: BoxShape.circle,
+                ),
               ),
             ],
           ),
